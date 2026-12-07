@@ -775,12 +775,15 @@ static void cmd_ioinfo(size_t argc, char **argv)
 {
     (void)argv;
     if (!no_args(argc)) return;
-    input_stats_t serial, keyboard;
+    input_stats_t serial, keyboard, mouse;
     serial_get_stats(&serial); keyboard_get_stats(&keyboard);
+    mouse_get_stats(&mouse);
     console_write("COM1 IRQ4: recibidos="); console_uint(serial.received);
     console_write(" descartados="); console_uint(serial.dropped);
     console_write("\nPS/2 IRQ1: recibidos="); console_uint(keyboard.received);
     console_write(" descartados="); console_uint(keyboard.dropped);
+    console_write("\nRaton PS/2 IRQ12: paquetes="); console_uint(mouse.received);
+    console_write(" descartados="); console_uint(mouse.dropped);
     console_putc('\n');
 }
 static void fault_worker(void) { *(volatile uint32_t *)0x80000000u = 1u; }

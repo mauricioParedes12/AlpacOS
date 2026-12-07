@@ -27,6 +27,7 @@ static bool left_shift;
 static bool right_shift;
 static bool caps;
 static unsigned skip;
+static bool extended;
 static char buffer[128];
 static unsigned head;
 static unsigned tail;
@@ -38,9 +39,18 @@ static int decode_scancode(uint8_t code)
         --skip;
         return -1;
     }
-    if (code == 0xE0u || code == 0xE1u) {
-        skip = code == 0xE0u ? 1u : 5u;
+    if (code == 0xE0u) { extended = true; return -1; }
+    if (code == 0xE1u) {
+        extended = false;
+        skip = 5u;
         return -1;
+    }
+    if (extended) {
+        extended = false;
+        if (code == 0x49u) vga_scrollback(24);        /* RePag / Page Up. */
+        else if (code == 0x51u) vga_scrollback(-24);  /* AvPag / Page Down. */
+        else if (code == 0x4Fu) vga_follow_output();  /* Fin / End. */
+        return -1; /* Incluye releases y prefijos de Print Screen. */
     }
     bool released = (code & 0x80u) != 0u;
     code &= 0x7Fu;
@@ -71,12 +81,18 @@ static int decode_scancode(uint8_t code)
     return c == '\0' ? -1 : (unsigned char)c;
 }
 
-static void keyboard_interrupt(void)
+void ps2_input_interrupt(void)
 {
     uint8_t status = inb(0x64);
     if ((status & 1u) == 0u) return;
     uint8_t code = inb(0x60);
-    if ((status & 0xE0u) != 0u) return; /* Mouse, paridad o timeout. */
+    /* Cualquiera de las dos IRQ puede encontrar un byte del otro puerto.
+       Decidir por AUX evita consumir y perder bytes del raton o del teclado. */
+    if ((status & 0x20u) != 0u) {
+        mouse_receive(code, (status & 0xC0u) != 0u);
+        return;
+    }
+    if ((status & 0xC0u) != 0u) { skip = 0u; extended = false; return; }
     int c = decode_scancode(code);
     if (c < 0) return;
     ++stats.received;
@@ -99,6 +115,7 @@ bool keyboard_init(void)
 {
     head = tail = skip = 0;
     left_shift = right_shift = caps = false;
+    extended = false;
     for (unsigned i = 0; i < 256u && (inb(0x64) & 1u) != 0u; ++i) {
         (void)inb(0x60);
     }
@@ -117,7 +134,7 @@ bool keyboard_init(void)
     outb(0x64, 0x60);
     if (!controller_ready()) return false;
     outb(0x60, config);
-    irq_register_handler(1, keyboard_interrupt);
+    irq_register_handler(1, ps2_input_interrupt);
     return true;
 }
 

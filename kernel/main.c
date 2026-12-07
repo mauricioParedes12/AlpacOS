@@ -37,6 +37,7 @@ _Noreturn void kernel_main(uint32_t magic, const multiboot_info_prefix_t *info)
     serial_enable_interrupts();
     timer_init();
     bool keyboard_ready = keyboard_init();
+    bool mouse_ready = mouse_init();
     vfs_init();
     process_init();
     console_writeln("[OK] Multiboot, GDT, stack y kernel C inicializados.");
@@ -45,6 +46,8 @@ _Noreturn void kernel_main(uint32_t magic, const multiboot_info_prefix_t *info)
     console_writeln(keyboard_ready ? "[OK] Teclado PS/2 US por interrupciones (IRQ1)."
                                   : "[AVISO] Teclado PS/2 no disponible. Usa la terminal serie.");
     console_writeln("[OK] Consola VGA y puerto serie.");
+    console_writeln(mouse_ready ? "[OK] Historial VGA: rueda PS/2 (IRQ12), RePag/AvPag y Fin."
+                               : "[AVISO] Sin rueda PS/2; usa RePag/AvPag y Fin para el historial VGA.");
     console_writeln("[OK] VFS con montajes; RAMFS montado en / (no persistente).");
     console_writeln("[OK] Procesos y Round Robin por hilos: quantum de 10 ticks (~100 ms).");
     console_writeln("[OK] Hilos, idle, sleep, mutex y semaforos con colas de espera.");

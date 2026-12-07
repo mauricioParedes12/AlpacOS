@@ -88,5 +88,9 @@ void console_hex(uint32_t value)
 int console_read(void)
 {
     int c = serial_read();
-    return c >= 0 ? c : keyboard_read();
+    if (c < 0) c = keyboard_read();
+    /* Una tecla de escritura vuelve al prompt; los eventos de navegacion
+       se procesan aparte y nunca entran como caracteres de un comando. */
+    if (c >= 0) vga_follow_output();
+    return c;
 }

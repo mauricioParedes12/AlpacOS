@@ -4,9 +4,9 @@ AlpacOS es el mini sistema operativo que estamos desarrollando para el curso de 
 
 Está escrito en C11 y Assembly de GNU, para x86 de 32 bits (i686). Se ejecuta en QEMU y se puede compilar desde Linux o desde Windows usando Ubuntu en WSL2.
 
-## Versión actual: 1.0.0
+## Versión actual: 1.0.1
 
-La versión 1.0.0 consolida los módulos del proyecto y la validación integrada realizada sobre la 0.13.0. Incluye memoria bajo demanda, reemplazo de páginas con FIFO y Clock, y una comparación que ejecuta la misma secuencia de accesos con ambos algoritmos. El cierre actualiza la documentación y la identificación de la versión; conserva el comportamiento del kernel ya probado.
+La versión 1.0.1 corrige la consulta de salidas largas en la consola VGA: añade historial y desplazamiento con la rueda del ratón PS/2. Mantiene los módulos consolidados en la 1.0.0, incluida la memoria bajo demanda, el reemplazo FIFO/Clock y la comparación de ambos algoritmos con la misma secuencia de accesos.
 
 El objetivo es demostrar los conceptos del curso mediante un sistema funcional. Los procesos ejecutan rutinas compiladas dentro del kernel, los archivos se almacenan en RAM y el respaldo de las páginas reemplazadas también usa RAM. Estos límites se describen al final del documento.
 
@@ -76,6 +76,24 @@ make run-iso
 
 La ISO se genera en `build/alpacos.iso`. Para consultar las tareas disponibles, usa `make help`. `make clean` elimina únicamente la carpeta `build/`.
 
+### Consultar la salida anterior en la ventana de QEMU
+
+La consola VGA conserva hasta **1024 líneas anteriores**, además de las 25 líneas de la pantalla activa. Funciona tanto con `make run-gui` como al arrancar la ISO. Haz clic dentro de la ventana para que QEMU capture el ratón y ejecute la entrada sobre la máquina virtual.
+
+| Control | Acción |
+|---|---|
+| Rueda hacia arriba o hacia abajo | Recorre el historial de tres líneas en tres líneas. |
+| RePág / Page Up | Sube hasta 24 líneas. |
+| AvPág / Page Down | Baja hasta 24 líneas. |
+| Fin / End | Regresa a la salida más reciente. |
+| Escribir, borrar o pulsar Enter | Vuelve a la pantalla activa para continuar el comando. |
+
+Puedes ejecutar `help` y subir para leer los comandos que quedaron fuera de la pantalla. Al consultar el historial, el cursor de escritura se oculta y la salida de otros procesos no te devuelve al final. El comando que estabas escribiendo se conserva. Los movimientos y botones del ratón no escriben caracteres en la shell.
+
+El historial es circular: cuando se llena, se descartan las líneas más antiguas. `clear` borra la pantalla y su historial; reiniciar también lo pierde. El controlador utiliza el ratón PS/2 con rueda de QEMU. Si no se detecta una rueda compatible, el arranque lo indica y puedes usar RePág, AvPág y Fin con el teclado PS/2. `ioinfo` muestra los paquetes recibidos por IRQ12. En `make run`, el desplazamiento de la terminal anfitriona depende de esa terminal.
+
+Después de actualizar los fuentes, vuelve a compilar. Para usar la corrección desde una ISO existente, regenera también `build/alpacos.iso` con `make iso`.
+
 ## Comandos de la shell
 
 | Comando | Función |
@@ -86,7 +104,7 @@ La ISO se genera en `build/alpacos.iso`. Para consultar las tareas disponibles, 
 | `version` | Muestra la versión y la arquitectura. |
 | `uptime` | Muestra los segundos transcurridos desde el arranque del temporizador. |
 | `modules` | Resume los módulos implementados. |
-| `ioinfo` | Muestra los contadores de entrada recibida y descartada de COM1 y PS/2. |
+| `ioinfo` | Muestra caracteres recibidos/descartados de COM1 y teclado PS/2, y paquetes del ratón PS/2. |
 | `meminfo` | Muestra marcos libres, reservas, páginas residentes, respaldo RAM y estadísticas acumuladas. |
 | `pagealloc` | Reserva una página de prueba y comprueba su lectura y escritura. |
 | `pagefree DIRECCION` | Libera una página reservada con `pagealloc`. |
@@ -338,7 +356,7 @@ Durante el desarrollo se verificaron el kernel con 16 MiB de RAM y el arranque m
 | `kernel/fs/vfs.c` | Resolución de rutas, nodos y tabla de montajes. |
 | `kernel/fs/ramfs.c` | Directorios y archivos almacenados en RAM. |
 | `kernel/shell/` | Lectura de comandos, análisis de argumentos y ejecución. |
-| `drivers/` | VGA, puerto serie, teclado y temporizador. |
+| `drivers/` | VGA con historial, puerto serie, teclado, ratón PS/2 y temporizador. |
 | `include/alpacos/` | Interfaces y constantes del kernel. |
 | `lib/` | Funciones de cadenas y memoria usadas por el kernel. |
 | `tests/` | Pruebas del sistema de archivos en el anfitrión. |
